@@ -30,10 +30,7 @@ pub fn draw(
             .filter_map(|entry| entry.time.as_optional())
             .collect::<Box<[_]>>();
         if let [first, .., last] = *without_retain {
-            let seconds = (*last - *first)
-                .to_std()
-                .expect("later message should be after earlier message")
-                .as_secs_f64();
+            let seconds = (*last - *first).as_seconds_f64();
             let every_n_seconds = seconds / without_retain.len().saturating_sub(1) as f64;
             if every_n_seconds < 1.0 {
                 let messages_per_second = 1.0 / every_n_seconds;

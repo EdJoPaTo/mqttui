@@ -1,10 +1,10 @@
-use chrono::NaiveDateTime;
+use time::PlainDateTime;
 
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 #[serde(untagged)]
 pub enum Time {
     Retained,
-    Local(NaiveDateTime),
+    Local(PlainDateTime),
 }
 
 impl Time {
@@ -12,11 +12,12 @@ impl Time {
         if retain {
             Self::Retained
         } else {
-            Self::Local(chrono::Local::now().naive_local())
+            let now = time::OffsetDateTime::now_local().expect("Should get current local time");
+            Self::Local(PlainDateTime::new(now.date(), now.time()))
         }
     }
 
-    pub const fn as_optional(&self) -> Option<&NaiveDateTime> {
+    pub const fn as_optional(&self) -> Option<&PlainDateTime> {
         if let Self::Local(time) = self {
             Some(time)
         } else {
@@ -25,11 +26,8 @@ impl Time {
     }
 
     #[cfg(test)]
-    pub const fn datetime_example() -> NaiveDateTime {
-        chrono::NaiveDate::from_ymd_opt(1996, 12, 19)
-            .unwrap()
-            .and_hms_opt(16, 39, 57)
-            .unwrap()
+    pub const fn datetime_example() -> PlainDateTime {
+        time::macros::datetime!(1996-12-19 16:39:57)
     }
 }
 
@@ -37,7 +35,15 @@ impl std::fmt::Display for Time {
     fn fmt(&self, fmt: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Retained => fmt.pad("RETAINED"),
-            Self::Local(time) => fmt.write_fmt(format_args!("{}", time.format("%_H:%M:%S.%3f"))),
+            Self::Local(time) => {
+                let hour = time.hour();
+                let minute = time.minute();
+                let second = time.second();
+                let millis = time.millisecond();
+                fmt.write_fmt(format_args!(
+                    "{hour:>2}:{minute:>02}:{second:>02}.{millis:>03}"
+                ))
+            }
         }
     }
 }

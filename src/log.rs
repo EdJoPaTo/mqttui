@@ -1,7 +1,6 @@
 use std::thread::sleep;
 use std::time::Duration;
 
-use chrono::Local;
 use rumqttc::Connection;
 
 use crate::format;
@@ -32,11 +31,7 @@ pub fn show(mut connection: Connection, json: bool, verbose: bool) {
                 if publish.dup {
                     continue;
                 }
-                let time = if publish.retain {
-                    Time::Retained
-                } else {
-                    Time::Local(Local::now().naive_local())
-                };
+                let time = Time::new_now(publish.retain);
                 let topic = publish.topic;
                 let size = publish.payload.len();
                 let payload = Payload::unlimited(publish.payload.into());

@@ -1,9 +1,9 @@
-use chrono::NaiveDateTime;
 use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Color, Style};
 use ratatui::text::Span;
 use ratatui::widgets::{Axis, Block, Borders, Chart, Dataset, GraphType};
 use ratatui::{Frame, symbols};
+use time::PlainDateTime;
 
 use self::point::Point;
 use crate::mqtt::HistoryEntry;
@@ -13,8 +13,8 @@ mod point;
 
 pub struct Graph {
     data: Vec<(f64, f64)>,
-    first_time: NaiveDateTime,
-    last_time: NaiveDateTime,
+    first_time: PlainDateTime,
+    last_time: PlainDateTime,
     x_max: f64,
     x_min: f64,
     y_max: f64,
@@ -59,6 +59,7 @@ impl Graph {
 
     pub fn draw(&self, frame: &mut Frame, area: Rect) {
         const STYLE: Style = Style::new().fg(Color::LightGreen);
+
         let dataset = Dataset::default()
             .graph_type(GraphType::Line)
             .marker(symbols::Marker::Braille)
@@ -75,8 +76,8 @@ impl Graph {
                 Axis::default()
                     .bounds([self.x_min, self.x_max])
                     .labels(vec![
-                        Span::raw(self.first_time.format("%H:%M:%S").to_string()),
-                        Span::raw(self.last_time.format("%H:%M:%S").to_string()),
+                        Span::raw(x_axis_label(self.first_time)),
+                        Span::raw(x_axis_label(self.last_time)),
                     ]),
             )
             .y_axis(
@@ -91,9 +92,15 @@ impl Graph {
     }
 }
 
+fn x_axis_label(time: PlainDateTime) -> String {
+    let hour = time.hour();
+    let minute = time.minute();
+    let second = time.second();
+    format!("{hour}:{minute:>02}:{second:>02}")
+}
+
 #[cfg(test)]
 mod tests {
-    use chrono::Timelike as _;
 
     use super::*;
     use crate::mqtt::Time;
@@ -123,7 +130,7 @@ mod tests {
     #[test]
     fn retained_filtered_out() {
         let first_date = Time::datetime_example();
-        let second_date = first_date.with_second(59).unwrap();
+        let second_date = first_date.replace_second(59).unwrap();
         let entries = vec![
             entry(Time::Retained, "12.3"),
             entry(Time::Local(first_date), "12.4"),

@@ -1,10 +1,10 @@
-use chrono::NaiveDateTime;
+use time::PlainDateTime;
 
 use crate::mqtt::HistoryEntry;
 use crate::payload::{JsonSelector, Payload};
 
 pub struct Point {
-    pub time: NaiveDateTime,
+    pub time: PlainDateTime,
     pub y: f64,
 }
 
@@ -31,7 +31,7 @@ impl Point {
 
     #[expect(clippy::cast_precision_loss)]
     pub const fn as_graph_x(&self) -> f64 {
-        self.time.and_utc().timestamp_millis() as f64
+        self.time.as_utc().unix_timestamp_nanos() as f64
     }
 }
 
